@@ -1,0 +1,63 @@
+blueprint:
+  name: Media Player Play/Pause Lights (with Brightness and Color)
+  description: Turn lights on/off, set brightness and color when media player is paused or playing.
+  domain: automation
+  input:
+    media_player:
+      name: Media Player
+      description: The media player to monitor
+      selector:
+        entity:
+          domain: media_player
+    lights:
+      name: Lights
+      description: The lights to control
+      selector:
+        target:
+          entity:
+            domain: light
+    brightness:
+      name: Brightness (when paused)
+      description: (Optional) Brightness level (1-255) for lights when paused
+      default: 255
+      selector:
+        number:
+          min: 1
+          max: 255
+          mode: slider
+    color:
+      name: Color (when paused)
+      description: (Optional) Color for lights when paused
+      selector:
+        color_rgb: {}
+      default: [255, 255, 255]
+
+mode: restart
+
+trigger:
+  - platform: state
+    entity_id: !input media_player
+    to: 'paused'
+  - platform: state
+    entity_id: !input media_player
+    to: 'playing'
+
+action:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input media_player
+            state: 'paused'
+        sequence:
+          - service: light.turn_on
+            target: !input lights
+            data:
+              brightness: !input brightness
+              rgb_color: !input color
+      - conditions:
+          - condition: state
+            entity_id: !input media_player
+            state: 'playing'
+        sequence:
+          - service: light.turn_off
+            target: !input lights
